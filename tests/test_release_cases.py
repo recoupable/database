@@ -16,6 +16,17 @@ MIGRATIONS = [
     '20261008160000_context_release_cases.sql',
     '20261008160100_context_release_case_cursor.sql',
 ]
+BOOTSTRAP = '''
+CREATE ROLE service_role BYPASSRLS; CREATE ROLE anon; CREATE ROLE authenticated;
+CREATE SCHEMA storage;
+CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint);
+CREATE TABLE storage.objects(id uuid PRIMARY KEY,bucket_id text);
+CREATE TABLE public.accounts(id uuid PRIMARY KEY,name text);
+CREATE TABLE public.songs(isrc text PRIMARY KEY);
+CREATE TABLE public.account_organization_ids(account_id uuid,organization_id uuid,updated_at timestamptz DEFAULT now());
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT SELECT ON public.account_organization_ids TO service_role;
+'''
 
 
 class ReleaseCases(unittest.TestCase):
@@ -29,17 +40,7 @@ class ReleaseCases(unittest.TestCase):
                         '-o', f"-k {cls.tmp.name} -p 55473 -c listen_addresses=''", '-w', 'start'],
                        check=True, capture_output=True)
         cls.addClassCleanup(cls.stop)
-        cls.sql('''
-            CREATE ROLE service_role BYPASSRLS; CREATE ROLE anon; CREATE ROLE authenticated;
-            CREATE SCHEMA storage;
-            CREATE TABLE storage.buckets(id text PRIMARY KEY,name text,public boolean,file_size_limit bigint);
-            CREATE TABLE storage.objects(id uuid PRIMARY KEY,bucket_id text);
-            CREATE TABLE public.accounts(id uuid PRIMARY KEY,name text);
-            CREATE TABLE public.songs(isrc text PRIMARY KEY);
-            CREATE TABLE public.account_organization_ids(account_id uuid,organization_id uuid,updated_at timestamptz DEFAULT now());
-            GRANT USAGE ON SCHEMA public TO service_role;
-            GRANT SELECT ON public.account_organization_ids TO service_role;
-        ''')
+        cls.sql(BOOTSTRAP)
         for migration in MIGRATIONS:
             cls.sql((ROOT / 'supabase/migrations' / migration).read_text())
 
