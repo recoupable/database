@@ -77,7 +77,8 @@ PostgreSQL binaries on PATH. `20261230120000_catalog_measurements_latest_per_son
 replaces the bodies of `get_catalog_measurements_aggregate` and
 `get_catalog_measurements_page`; signatures, results, owner and grants stay the same.
 The suite keeps the original definitions as `old_*` and compares ordered output on
-random synthetic histories, checks who can and cannot call each function, and checks that rows read do not grow with capture history.
+random synthetic histories, checks who can and cannot call each function, and
+checks that each function reads one measurement row per song at both 10 and 100 captures.
 
 No API change is needed. To roll back, re-apply the two function definitions from
 `20260707120000_catalog_measurements_read_functions.sql` in a new migration.

@@ -98,14 +98,17 @@ class CatalogMeasurements(unittest.TestCase):
         self.sql("""TRUNCATE songs, catalogs, accounts CASCADE;
             INSERT INTO catalogs VALUES (md5('c')::uuid);
             INSERT INTO songs(isrc, name) SELECT 'S' || i, 'Song' FROM generate_series(1, 200) i;
-            INSERT INTO catalog_songs(catalog, song) SELECT md5('c')::uuid, isrc FROM songs;
-            INSERT INTO song_measurements(song, platform, metric, value, captured_at, data_source)
-              SELECT isrc, 'spotify', 'platform_displayed_play_count', d, timestamptz '2026-01-01' + d * interval '1 day', 'songstats'
-              FROM songs, generate_series(1, 100) d;
-            ANALYZE;""")
-        for call in ["get_catalog_measurements_aggregate(md5('c')::uuid)", "get_catalog_measurements_page(md5('c')::uuid)"]:
-            with self.subTest(call=call):
-                self.assertLessEqual(self.measurement_rows_read(call), 200)
+            INSERT INTO catalog_songs(catalog, song) SELECT md5('c')::uuid, isrc FROM songs;""")
+        for captures in [10, 100]:
+            self.sql(f"""TRUNCATE song_measurements;
+                INSERT INTO song_measurements(song, platform, metric, value, captured_at, data_source)
+                  SELECT isrc, 'spotify', 'platform_displayed_play_count', d, timestamptz '2026-01-01' + d * interval '1 day', 'songstats'
+                  FROM songs, generate_series(1, {captures}) d;
+                ANALYZE;""")
+            for call in ["get_catalog_measurements_aggregate(md5('c')::uuid)", "get_catalog_measurements_page(md5('c')::uuid)"]:
+                with self.subTest(call=call, captures=captures):
+                    # One row per song, however many captures each song has.
+                    self.assertEqual(self.measurement_rows_read(call), 200)
 
     def test_results_match_the_original_on_random_histories(self):
         compared = 0
