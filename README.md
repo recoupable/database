@@ -10,6 +10,12 @@ The additive ingestion catalog stores organization-owned datasets, import histor
 
 `20261015230000_create_scheduled_posts.sql` adds `scheduled_posts` for `POST /api/posts`; see [tests/SCHEDULED-POSTS.md](tests/SCHEDULED-POSTS.md).
 
+## MCP code run receipts
+
+The [run and review contract](tests/MCP-CODE-RUNS.md) covers scoped admission,
+recovery and atomic `needs_changes` metadata reviews. It includes a disposable
+PostgreSQL fixture for testing the API against the actual Context functions.
+
 ## Release metadata review migration
 
 `20261008160000_context_release_cases.sql` adds an immutable metadata review
