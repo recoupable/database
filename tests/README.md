@@ -69,3 +69,16 @@ linked accounts on app/API rollback; reverting the function to role-only inserts
 would violate the required artist link. Production acceptance should read the
 saved artist_id, confirm the same ID in GET /api/artists for the organization,
 and select it after save and after a fresh page load.
+
+## Catalog measurement reads
+
+Run `python3 -m unittest discover -s tests -p 'test_catalog_measurements.py'` with
+PostgreSQL binaries on PATH. `20261230120000_catalog_measurements_latest_per_song.sql`
+replaces the bodies of `get_catalog_measurements_aggregate` and
+`get_catalog_measurements_page`; signatures, results, owner and grants stay the same.
+The suite keeps the original definitions as `old_*` and compares ordered output on
+random synthetic histories, checks who can and cannot call each function, and
+checks that each function reads one measurement row per song at both 10 and 100 captures.
+
+No API change is needed. To roll back, re-apply the two function definitions from
+`20260707120000_catalog_measurements_read_functions.sql` in a new migration.
